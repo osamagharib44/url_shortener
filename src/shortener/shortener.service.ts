@@ -1,14 +1,17 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Url } from './entity/url.entity';
 import { createShortUrlDto } from './dto/url.dto';
 import { randomBytes } from 'crypto';
 import { BloomFilterProvider } from 'src/utils/providers/bloom-filter.provider';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 
 @Injectable()
 export class ShortenerService implements OnModuleInit {
   constructor(
     @InjectModel(Url) private readonly urlRepo: typeof Url,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
     private readonly bloomFilter: BloomFilterProvider,
   ) {}
 
@@ -41,6 +44,10 @@ export class ShortenerService implements OnModuleInit {
     if (!this.bloomFilter.has(short_code)){
       return null;
     }
+    const cachedRes = this.cacheManager.get<Url>(short_code)
+    if (cachedRes){
+      return cachedRes
+    }
     return await this.urlRepo.findByPk(short_code);
   }
 
@@ -57,6 +64,7 @@ export class ShortenerService implements OnModuleInit {
     if (!data) {
       throw new NotFoundException(`Short code not found: ${short_code}`);
     }
+    this.cacheManager.set(short_code, data)
     return data;
   }
 }

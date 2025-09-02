@@ -48,6 +48,7 @@ import redisConfig from './config/redis.config';
           database: dbConfig.name,
           autoLoadModels: true,
           synchronize: true,
+          logging: false,
         }
       }
     }),
