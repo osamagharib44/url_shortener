@@ -1,4 +1,10 @@
-import { Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Url } from './entity/url.entity';
 import { createShortUrlDto } from './dto/url.dto';
@@ -9,6 +15,7 @@ import { Cache } from 'cache-manager';
 
 @Injectable()
 export class ShortenerService implements OnModuleInit {
+  private readonly logger = new Logger(ShortenerService.name);
   constructor(
     @InjectModel(Url) private readonly urlRepo: typeof Url,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
@@ -19,45 +26,38 @@ export class ShortenerService implements OnModuleInit {
   async onModuleInit() {
     const urls = await this.urlRepo.findAll({ attributes: ['short_code'] });
     urls.forEach((url) => {
-      this.bloomFilter.add(url.short_code)
+      this.bloomFilter.add(url.short_code);
     });
-    console.log("Initialized the bloom filter")
+    this.logger.log(`Initialized bloom filter with ${urls.length} URLs`);
   }
 
   // private methods
-  private async generateShortCode(): Promise<string> {
-    let code = ""
-    let exists: Url;
-    do {
-      code = randomBytes(4)
-      .toString('base64url')
-      .slice(0, 6)
-      .toLowerCase();
-      
-      exists = await this.findByShort(code);
-    } while(exists)
-    
-    return code;
+  private async generateShortCode(maxRetries = 5): Promise<string> {
+    for (let i = 0; i < maxRetries; i++) {
+      const code = randomBytes(4)
+        .toString('base64url')
+        .slice(0, 6)
+        .toLowerCase();
+      const exists = await this.findByShort(code);
+      if (!exists) return code;
+    }
+
+    throw new Error(
+      'Failed to generate a unique short code after several attempts',
+    );
   }
 
-  private async findByShort(short_code: string): Promise<Url> {
-    //check bloom filter
-    if (!this.bloomFilter.has(short_code)){
-      return null;
-    }
+  private async findByShort(short_code: string): Promise<Url | null> {
+    if (!this.bloomFilter.has(short_code)) return null;
 
-    //check cache
-    const cachedRes = await this.cacheManager.get<Url>(short_code)
-    if (cachedRes){
-      return cachedRes
-    }
+    const cached = await this.cacheManager.get<Url>(short_code);
+    if (cached) return cached;
 
-    //hit the db
-    const data = await this.urlRepo.findByPk(short_code);
-    if (data) {
-      await this.cacheManager.set(short_code, data.toJSON())
+    const url = await this.urlRepo.findOne({ where: { short_code } });
+    if (url) {
+      await this.cacheManager.set(short_code, url.toJSON(), 60 * 60 * 5);
     }
-    return data
+    return url;
   }
 
   // public methods
@@ -65,7 +65,7 @@ export class ShortenerService implements OnModuleInit {
     const { long_url } = dto;
     const short_code = await this.generateShortCode();
     const url = await this.urlRepo.create({ long_url, short_code });
-    this.bloomFilter.add(short_code)
+    this.bloomFilter.add(short_code);
     return url;
   }
 
