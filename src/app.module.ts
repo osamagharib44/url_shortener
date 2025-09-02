@@ -3,10 +3,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import appConfig from './config/app.config';
 import databaseConfig from './config/database.config';
 import { SequelizeModule } from '@nestjs/sequelize';
+import redisConfig from './config/redis.config';
 import { ShortenerModule } from './shortener/shortener.module';
 import { CacheModule } from '@nestjs/cache-manager';
-import KeyvRedis, { Keyv } from '@keyv/redis';
-import redisConfig from './config/redis.config';
+import { createKeyv } from '@keyv/redis';
 
 @Module({
   imports: [
@@ -20,25 +20,26 @@ import redisConfig from './config/redis.config';
       imports: [ConfigModule],
       inject: [ConfigService],
       isGlobal: true,
-      useFactory: (configService: ConfigService) => {
-        const redisConfig = configService.get("redis")
-        const redisUri = `redis://${redisConfig.password}@${redisConfig.host}:${redisConfig.port}`;
+      useFactory: async (configService: ConfigService) => {
+        const redisConfig = configService.get('redis');
         return {
-          ttl: 6000, 
           stores: [
-            new Keyv({
-              store: new KeyvRedis(redisUri),
+            createKeyv({
+              socket: {
+                host: redisConfig.host,
+                port: redisConfig.port,
+              },
             }),
           ],
         };
-      }
+      },
     }),
 
     SequelizeModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-        const dbConfig = configService.get("database")
+        const dbConfig = configService.get('database');
         return {
           dialect: dbConfig.dialect,
           host: dbConfig.host,
@@ -49,10 +50,10 @@ import redisConfig from './config/redis.config';
           autoLoadModels: true,
           synchronize: true,
           logging: false,
-        }
-      }
+        };
+      },
     }),
-    ShortenerModule
+    ShortenerModule,
   ],
 })
 export class AppModule {}

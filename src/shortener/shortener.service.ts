@@ -41,14 +41,23 @@ export class ShortenerService implements OnModuleInit {
   }
 
   private async findByShort(short_code: string): Promise<Url> {
+    //check bloom filter
     if (!this.bloomFilter.has(short_code)){
       return null;
     }
-    const cachedRes = this.cacheManager.get<Url>(short_code)
+
+    //check cache
+    const cachedRes = await this.cacheManager.get<Url>(short_code)
     if (cachedRes){
       return cachedRes
     }
-    return await this.urlRepo.findByPk(short_code);
+
+    //hit the db
+    const data = await this.urlRepo.findByPk(short_code);
+    if (data) {
+      await this.cacheManager.set(short_code, data.toJSON())
+    }
+    return data
   }
 
   // public methods
@@ -56,6 +65,7 @@ export class ShortenerService implements OnModuleInit {
     const { long_url } = dto;
     const short_code = await this.generateShortCode();
     const url = await this.urlRepo.create({ long_url, short_code });
+    this.bloomFilter.add(short_code)
     return url;
   }
 
@@ -64,7 +74,6 @@ export class ShortenerService implements OnModuleInit {
     if (!data) {
       throw new NotFoundException(`Short code not found: ${short_code}`);
     }
-    this.cacheManager.set(short_code, data)
     return data;
   }
 }
