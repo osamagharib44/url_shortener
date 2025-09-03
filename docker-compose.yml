@@ -2,6 +2,7 @@ version: '3.8'
 
 services:
   app:
+    container_name: url_shortener
     build:
       context: .
       dockerfile: Dockerfile
@@ -27,21 +28,19 @@ services:
       - backend
 
   redis:
+    container_name: url_shortener_redis
     image: redis:alpine
-    ports:
-      - "6379:6379"
     restart: always
     networks:
       - backend
 
   postgres:
+    container_name: url_shortener_pg
     image: postgres:13
     environment:
       POSTGRES_DB: us_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 0000
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: always
