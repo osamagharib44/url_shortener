@@ -3,18 +3,26 @@ import { ShortenerService } from './shortener.service';
 import { createShortUrlDto } from './dto/url.dto';
 import { Url } from './entity/url.entity';
 import { SkipThrottle } from '@nestjs/throttler';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
+@ApiTags('urls')
 @Controller('')
 export class ShortenerController {
   constructor(private readonly shortenerService: ShortenerService) {}
 
   @Get('resolve/:short')
+  @ApiOperation({ summary: 'Resolve a short URL to its original URL' })
+  @ApiResponse({ status: 200, description: 'The original URL' })
+  @ApiResponse({ status: 404, description: 'Short URL not found' })
   async resolve(@Param('short') shortCode: string): Promise<Url> {
     return this.shortenerService.resolve(shortCode);
   }
 
   @SkipThrottle()
   @Post('shorten')
+  @ApiOperation({ summary: 'Create a new short URL' })
+  @ApiResponse({ status: 201, description: 'The newly created short URL' })
+  @ApiResponse({ status: 400, description: 'Invalid URL provided' })
   async shorten(@Body() dto: createShortUrlDto): Promise<Url> {
     return this.shortenerService.shorten(dto);
   }
