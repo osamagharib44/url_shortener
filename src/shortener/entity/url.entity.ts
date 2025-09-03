@@ -18,8 +18,4 @@ export class Url extends Model<Url> {
     allowNull: false,
   })
   long_url: string;
-
-  @Default(0)
-  @Column(DataType.INTEGER)
-  hit_count: number;
 }
