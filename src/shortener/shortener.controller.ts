@@ -28,7 +28,7 @@ export class ShortenerController {
   @ApiResponse({ status: 404, description: 'Short URL not found' })
   async resolve(@Param('short') shortCode: string, @Req() req): Promise<Url> {
     const url = await this.shortenerService.resolve(shortCode);
-    
+
     this.analyticsService.recordHit({
       shortCode: shortCode,
       ip: req.ip,
@@ -56,7 +56,8 @@ export class ShortenerController {
   @ApiResponse({ status: 404, description: 'Short URL not found' })
   @ApiSecurity('api-key')
   async getAnalytics(@Param('short') shortCode: string): Promise<Analytics[]> {
-    return this.analyticsService.getRecentHits(shortCode)
+    await this.shortenerService.resolve(shortCode);
+    return this.analyticsService.getRecentHits(shortCode);
   }
 
   @SkipThrottle()
@@ -66,6 +67,7 @@ export class ShortenerController {
   @ApiResponse({ status: 404, description: 'Short URL not found' })
   @ApiSecurity('api-key')
   async getHitCount(@Param('short') shortCode: string): Promise<number> {
-    return this.analyticsService.getHits(shortCode)
+    await this.shortenerService.resolve(shortCode);
+    return this.analyticsService.getHits(shortCode);
   }
 }
