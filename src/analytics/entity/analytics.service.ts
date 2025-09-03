@@ -1,7 +1,6 @@
-// analytics.service.ts
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Analytics } from './entity/analytics.entity';
+import { Analytics } from '../analytics.entity';
 
 @Injectable()
 export class AnalyticsService {

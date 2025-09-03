@@ -4,13 +4,16 @@ import { ShortenerService } from './shortener.service';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { Url } from './entity/url.entity';
 import { BloomFilterProvider } from 'src/utils/providers/bloom-filter.provider';
-import { AnalyticsService } from './analytics.service';
-import { Analytics } from './entity/analytics.entity';
 import { AllowlistModule } from 'src/allow-list/allow-list.module';
+import { AnalyticsModule } from 'src/analytics/analytics.module';
 
 @Module({
-  imports: [SequelizeModule.forFeature([Url, Analytics]), AllowlistModule],
+  imports: [
+    SequelizeModule.forFeature([Url]),
+    AllowlistModule,
+    AnalyticsModule,
+  ],
   controllers: [ShortenerController],
-  providers: [ShortenerService, AnalyticsService, BloomFilterProvider]
+  providers: [ShortenerService, BloomFilterProvider],
 })
 export class ShortenerModule {}

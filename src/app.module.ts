@@ -11,6 +11,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { ApiKeyGuard } from './utils/guards/api-key-guard';
 import { AllowlistModule } from './allow-list/allow-list.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { AllowlistModule } from './allow-list/allow-list.module';
     }),
     ShortenerModule,
     AllowlistModule,
+    AnalyticsModule,
   ],
   providers: [
     {

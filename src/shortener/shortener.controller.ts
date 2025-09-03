@@ -10,8 +10,7 @@ import {
   ApiSecurity,
 } from '@nestjs/swagger';
 import { Public } from 'src/utils/decorators/public.decorator';
-import { AnalyticsService } from './analytics.service';
-import { Analytics } from './entity/analytics.entity';
+import { AnalyticsService } from 'src/analytics/entity/analytics.service';
 
 @ApiTags('urls')
 @Controller('')
@@ -47,27 +46,5 @@ export class ShortenerController {
   @ApiSecurity('api-key')
   async shorten(@Body() dto: createShortUrlDto): Promise<Url> {
     return this.shortenerService.shorten(dto);
-  }
-
-  @SkipThrottle()
-  @Get('analysis/:short')
-  @ApiOperation({ summary: 'Get recent analytics for short code' })
-  @ApiResponse({ status: 200, description: 'The recent analytics of the code' })
-  @ApiResponse({ status: 404, description: 'Short URL not found' })
-  @ApiSecurity('api-key')
-  async getAnalytics(@Param('short') shortCode: string): Promise<Analytics[]> {
-    await this.shortenerService.resolve(shortCode);
-    return this.analyticsService.getRecentHits(shortCode);
-  }
-
-  @SkipThrottle()
-  @Get('analysis/:short/hits')
-  @ApiOperation({ summary: 'Get resolve hits count for short code' })
-  @ApiResponse({ status: 200, description: 'The hit counts of the code' })
-  @ApiResponse({ status: 404, description: 'Short URL not found' })
-  @ApiSecurity('api-key')
-  async getHitCount(@Param('short') shortCode: string): Promise<number> {
-    await this.shortenerService.resolve(shortCode);
-    return this.analyticsService.getHits(shortCode);
   }
 }
