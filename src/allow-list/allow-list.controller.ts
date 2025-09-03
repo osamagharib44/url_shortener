@@ -18,7 +18,7 @@ import { AllowlistService } from './allow-list.service';
 import { CreateDomainDto } from './dto/domain.dto';
 
 @ApiTags('Domain Allowlist')
-@Controller('allowlist')
+@Controller('allow-list')
 export class AllowlistController {
   constructor(private readonly allowlistService: AllowlistService) {}
 
@@ -37,10 +37,6 @@ export class AllowlistController {
   @ApiSecurity('api-key')
   async addDomain(@Body() dto: CreateDomainDto) {
     const normalizedDomain = dto.domain.toLowerCase().replace(/^www\./, '');
-    const exists = await this.allowlistService.isAllowed(normalizedDomain);
-
-    if (exists) throw new BadRequestException('Domain already exists');
-
     return this.allowlistService.addDomain(normalizedDomain);
   }
 }
