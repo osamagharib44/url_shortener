@@ -7,6 +7,9 @@ import redisConfig from './config/redis.config';
 import { ShortenerModule } from './shortener/shortener.module';
 import { CacheModule } from '@nestjs/cache-manager';
 import { createKeyv } from '@keyv/redis';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { ApiKeyGuard } from './utils/guards/api-key-guard';
 
 @Module({
   imports: [
@@ -14,6 +17,15 @@ import { createKeyv } from '@keyv/redis';
       isGlobal: true,
       envFilePath: `.env.${process.env.NODE_ENV || 'development'}`,
       load: [appConfig, databaseConfig, redisConfig],
+    }),
+
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60,
+          limit: 60,
+        },
+      ],
     }),
 
     CacheModule.registerAsync({
@@ -54,6 +66,16 @@ import { createKeyv } from '@keyv/redis';
       },
     }),
     ShortenerModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ApiKeyGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}
