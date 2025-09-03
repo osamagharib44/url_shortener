@@ -10,6 +10,7 @@ import { createKeyv } from '@keyv/redis';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { ApiKeyGuard } from './utils/guards/api-key-guard';
+import { AllowListModule } from './allow-list/allow-list.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { ApiKeyGuard } from './utils/guards/api-key-guard';
       },
     }),
     ShortenerModule,
+    AllowListModule,
   ],
   providers: [
     {
