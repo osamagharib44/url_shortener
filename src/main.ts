@@ -25,6 +25,11 @@ async function bootstrap() {
     .setDescription('The URL Shortener API description')
     .setVersion('1.0')
     .addTag('urls')
+    .addApiKey({
+      type: 'apiKey',
+      name: 'X-API-KEY',
+      in: 'header',
+    }, 'api-key')
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
